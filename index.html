@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garpá</title>
+<meta name="claude:search" content="Garpá: calculadora para dividir gastos entre amigos (cenas, almuerzos, viajes). Una tabla compacta con el nombre y lo que gastó cada persona, y debajo el resumen de quién le paga a quién, todo en una sola pantalla del celular para sacar una captura. Se pueden guardar varias cuentas con nombre y volver a abrirlas. Estilo claro en blanco, negro y gris.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garpá">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f2f1;--card:#fff;--line:#e4e4e2;--field:#f7f7f6;--ink:#111}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{margin:0;line-height:1.15;letter-spacing:-.02em}
+main{max-width:520px;margin:0 auto;padding:12px 10px 32px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+input,button{font:inherit;color:var(--ink)}
+input{font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:2px 9px;height:31px;width:100%;transition:border-color .15s,background .15s}
+input:focus{outline:0;border-color:#111;background:#fff}
+input::placeholder{color:#9a9a97}
+button{border:0;border-radius:8px;padding:0 14px;background:#111;color:#fff;font-weight:600;cursor:pointer;height:32px;transition:background .15s}
+button:hover{background:#333}
+button.sec{background:#fff;color:#111;border:1px solid var(--line)}
+button.sec:hover{background:#f2f2f1}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;font-weight:700;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) 98px 22px;gap:4px;align-items:center}
+.fila+.fila{margin-top:3px}
+.cab{font-weight:600;font-size:12px;padding:2px 2px 4px}
+.sal{text-align:right;font-weight:600;white-space:nowrap;overflow:hidden;font-size:14px;font-variant-numeric:tabular-nums}
+.sal.neg{font-weight:500}
+.x{width:22px;height:22px;padding:0;border-radius:50%;background:transparent;color:#111;font-size:16px;line-height:1;border:1px solid var(--line);flex:none}
+.x:hover{background:#f2f2f1}
+#addP{height:32px;flex:none}
+</style>
+<header><h1 id="titulo">Garpá</h1><button id="addP">+ Persona</button></header>
+<section>
+<div class="fila cab"><span>Nombre</span><span>Gastó</span><span style="text-align:right">Saldo</span><span></span></div>
+<div id="tabla"></div>
+</section>
+
+<style>
+.tot{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tot b{font-size:15px;font-variant-numeric:tabular-nums}
+h2{font-size:15px;font-weight:700;margin:6px 0 1px}
+.pago{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:3px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pago:last-child{border:0}
+.pago span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pago b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pie{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+</style>
+<section id="res">
+<div class="tot"><span>Total <b id="tTot"></b></span><span>Cada uno <b id="tCada"></b></span></div>
+<h2>Quién le paga a quién</h2>
+<div id="pagos"></div>
+</section>
+<div class="pie">
+<button class="sec" id="abrirCenas">Mis cuentas</button>
+<button class="sec" id="copiar">Copiar resultado</button>
+<button class="sec" id="pegarBtn">Pegar resultado</button>
+<button class="sec" id="reset">Borrar todo</button>
+</div>
+</main>
+
+<style>
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;padding:12px 10px;z-index:5;overflow-y:auto}
+#panel.on{display:flex}
+.hoja{background:var(--card);border-radius:14px;width:100%;max-width:500px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.hoja header{margin-bottom:10px}
+.hoja h2{font-size:18px;margin:0}
+.guardar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.aviso{font-size:13px;height:18px;padding:3px 2px 0}
+.cena{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);cursor:pointer}
+.cena:hover{background:#fafafa}
+.cena.act{font-weight:600}
+.cena b,.cena small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cena small{font-size:13px;font-weight:400}
+.cena .x.arm{width:auto;padding:0 8px;border-radius:11px;font-size:12px;background:#111;color:#fff}
+#nueva{width:100%;margin-top:8px}
+#pegar{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;padding:12px 10px;z-index:6}
+#pegar.on{display:flex}
+textarea{font:inherit;font-size:16px;width:100%;height:110px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:6px 9px;resize:vertical;color:var(--ink)}
+textarea:focus{outline:0;border-color:#111;background:#fff}
+#cargar{width:100%;margin-top:6px}
+</style>
+<div id="panel" role="dialog" aria-label="Mis cuentas">
+<div class="hoja">
+<header><h2>Mis cuentas</h2><button class="x" id="cerrar" aria-label="Cerrar">×</button></header>
+<form class="guardar" id="fGuardar">
+<input id="nomCena" placeholder="Nombre (asado, viaje, almuerzo…)" autocomplete="off">
+<button>Guardar</button>
+</form>
+<div class="aviso" id="aviso"></div>
+<div id="lista"></div>
+<button class="sec" id="nueva">Nueva cuenta</button>
+</div>
+</div>
+
+<div id="pegar" role="dialog" aria-label="Pegar resultado">
+<div class="hoja">
+<header><h2>Pegar resultado</h2><button class="x" id="cerrarPegar" aria-label="Cerrar">×</button></header>
+<textarea id="txtDatos" placeholder="Mantené apretado acá y tocá Pegar"></textarea>
+<div class="aviso" id="avisoPegar"></div>
+<button id="cargar">Cargar</button>
+</div>
+</div>
+
+<script>
+{
+const K='cena-v3',KG='cena-guardadas';
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nueva=()=>({id:nid(),n:'',g:''});
+const vacia=()=>({cid:null,nombre:'',p:[nueva(),nueva()]});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fmt=c=>'$ '+Math.round(c/100).toLocaleString('es-AR');
+const uno=s=>{s=s.replace(/[\s$]/g,'');if(!s.includes(',')&&/^\d+\.\d{1,2}$/.test(s))s=s.replace('.',',');const v=parseFloat(s.replace(/\./g,'').replace(',','.'));return v>0?Math.round(v*100):0};
+const num=s=>String(s).split('+').reduce((a,p)=>a+uno(p),0);
+const nom=(x,i)=>x.n.trim()||'Persona '+(i+1);
+const limpia=o=>({cid:o.cid||null,nombre:o.nombre||'',p:(o.p&&o.p.length?o.p:vacia().p).map(x=>({id:x.id||nid(),n:String(x.n||''),g:String(x.g||'')}))});
+
+// ---- Guardado en el celular (no se pierde al cerrar) ----
+let S=null,G={};
+try{const o=JSON.parse(localStorage.getItem(K));if(o&&o.p)S=limpia(o)}catch(e){}
+try{G=JSON.parse(localStorage.getItem(KG))||{}}catch(e){}
+if(!S)S=vacia();
+function guardarG(){try{localStorage.setItem(KG,JSON.stringify(G))}catch(e){}}
+function save(){
+ try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+ if(S.cid&&G[S.cid]){G[S.cid]={...G[S.cid],nombre:S.nombre,p:S.p,fecha:Date.now()};guardarG()}
+}
+
+function tabla(){
+ $('titulo').textContent=S.nombre||'Garpá';
+ $('tabla').innerHTML=S.p.map((x,i)=>`<div class="fila" data-i="${i}">
+  <input data-n value="${esc(x.n)}" placeholder="Persona ${i+1}" autocomplete="off">
+  <input data-g value="${esc(conPuntos(x.g))}" placeholder="$ 0" inputmode="tel" autocomplete="off">
+  <span class="sal" data-s></span>
+  <button class="x" data-dp aria-label="Quitar persona">×</button></div>`).join('');
+ calc();
+}
+
+// Menor cantidad de pagos: se separa a la gente en la mayor cantidad posible de grupos que cierran solos (suman 0)
+// y cada grupo se salda aparte; un grupo de k personas necesita k-1 pagos.
+function saldar(g){
+ const deb=g.filter(p=>p.s<0).map(p=>({n:p.n,v:-p.s})).sort((a,b)=>b.v-a.v);
+ const acr=g.filter(p=>p.s>0).map(p=>({n:p.n,v:p.s})).sort((a,b)=>b.v-a.v);
+ const t=[];let i=0,j=0;
+ while(i<deb.length&&j<acr.length){const v=Math.min(deb[i].v,acr[j].v);t.push({de:deb[i].n,a:acr[j].n,v});deb[i].v-=v;acr[j].v-=v;if(!deb[i].v)i++;if(!acr[j].v)j++}
+ return t;
+}
+function pagos(q){
+ const n=q.length;if(n>18)return saldar(q);
+ const N=1<<n,sum=new Float64Array(N),dp=new Int8Array(N);
+ for(let m=1;m<N;m++){const b=31-Math.clz32(m&-m);sum[m]=sum[m&(m-1)]+q[b].s}
+ for(let m=1;m<N;m++){let best=0;for(let r=m;r;r&=r-1){const v=dp[m^(r&-r)];if(v>best)best=v}dp[m]=best+(sum[m]===0?1:0)}
+ const grupos=[];let m=N-1,act=[];
+ while(m){
+  for(let r=m;r;r&=r-1){const bit=r&-r;if(dp[m^bit]+(sum[m]===0?1:0)===dp[m]){
+   if(sum[m]===0&&act.length){grupos.push(act);act=[]}
+   act.push(q[31-Math.clz32(bit)]);m^=bit;break}}
+ }
+ if(act.length)grupos.push(act);
+ return grupos.flatMap(saldar);
+}
+
+function calc(guardar=true){
+ const ps=S.p.map((x,i)=>({n:nom(x,i),gasto:num(x.g)}));
+ const total=ps.reduce((a,p)=>a+p.gasto,0),n=ps.length,base=n?Math.floor(total/n):0,resto=n?total-base*n:0;
+ ps.forEach((p,k)=>{p.toca=base+(k<resto?1:0);p.s=p.gasto-p.toca});
+ document.querySelectorAll('[data-s]').forEach((el,i)=>{const s=ps[i].s;el.className='sal '+(s>0?'pos':s<0?'neg':'');el.textContent=total?(s>0?'+':s<0?'−':'')+fmt(Math.abs(s)):''});
+ const t=pagos(ps.filter(p=>p.s).map(p=>({n:p.n,s:p.s})));
+ $('res').style.display=total>0?'':'none';
+ $('tTot').textContent=fmt(total);
+ $('tCada').textContent=fmt(base);
+ $('pagos').innerHTML=t.length?t.map(x=>`<div class="pago"><span>${esc(x.de)} → ${esc(x.a)}</span><b>${fmt(x.v)}</b></div>`).join(''):'<div class="pago"><span>Están todos a mano</span><b>✓</b></div>';
+ if(guardar)save();
+ return t;
+}
+
+const conPuntos=v=>String(v).split('+').map(p=>{p=p.replace(/[^\d,]/g,'');const [i,...d]=p.split(',');const e=i.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');return d.length?e+','+d.join('').slice(0,2):e}).join(' + ');
+const sig=c=>/[\d,+]/.test(c);
+$('tabla').addEventListener('input',e=>{
+ const el=e.target,f=el.closest('.fila');if(!f)return;const x=S.p[+f.dataset.i];
+ if('n' in el.dataset)x.n=el.value;
+ if('g' in el.dataset){
+  let v=el.value,c=el.selectionStart??v.length;
+  if(e.data==='.'&&v[c-1]==='.')v=v.slice(0,c-1)+','+v.slice(c);
+  let k=0;for(let i=0;i<c;i++)if(sig(v[i]))k++;
+  const nv=conPuntos(v);
+  if(nv!==el.value){el.value=nv;let p=0;while(p<nv.length&&k>0){if(sig(nv[p]))k--;p++}try{el.setSelectionRange(p,p)}catch(_){}}
+  x.g=nv;
+ }
+ calc();
+});
+$('tabla').addEventListener('click',e=>{
+ const b=e.target.closest('[data-dp]'),f=e.target.closest('.fila');if(!b||!f)return;
+ S.p.splice(+f.dataset.i,1);if(!S.p.length)S.p.push(nueva());tabla();
+});
+$('addP').addEventListener('click',()=>{S.p.push(nueva());tabla();const ins=document.querySelectorAll('[data-n]');ins[ins.length-1].focus()});
+const textoDatos=()=>(S.nombre||'Garpá')+'\n\n'+S.p.map((x,i)=>`${nom(x,i)}: ${conPuntos(x.g)||'0'}`).join('\n');
+$('copiar').addEventListener('click',async e=>{
+ const t=calc(false);
+ const txt=textoDatos()+'\n\n'+$('res').querySelector('.tot').innerText.replace(/\s+/g,' ').trim()+'\n\nQuién le paga a quién\n'+(t.length?t.map(x=>`${x.de} le paga a ${x.a}: ${fmt(x.v)}`).join('\n'):'Están todos a mano');
+ try{await navigator.clipboard.writeText(txt);e.target.textContent='Copiado ✓'}catch(_){e.target.textContent='No se pudo copiar'}
+ setTimeout(()=>e.target.textContent='Copiar resultado',2000);
+});
+
+let armR=0;
+$('reset').addEventListener('click',e=>{
+ if(!armR){armR=1;e.target.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{armR=0;e.target.textContent='Borrar todo'},3000);return}
+ armR=0;e.target.textContent='Borrar todo';S=vacia();tabla();
+});
+// ---- Mis cuentas ----
+const fecha=t=>new Date(t).toLocaleDateString('es-AR',{day:'numeric',month:'short'});
+let armado=null;
+function lista(){
+ const cs=Object.values(G).sort((a,b)=>b.fecha-a.fecha);
+ $('lista').innerHTML=cs.map(c=>{
+  const tot=c.p.reduce((a,x)=>a+num(x.g),0);
+  return `<div class="cena${c.cid===S.cid?' act':''}" data-c="${esc(c.cid)}"><div><b>${esc(c.nombre||'Sin nombre')}</b><small>${fecha(c.fecha)} · ${c.p.length} personas · ${fmt(tot)}</small></div>
+  <button class="x${armado===c.cid?' arm':''}" data-borrar aria-label="Borrar cuenta">${armado===c.cid?'Borrar':'×'}</button></div>`}).join('');
+}
+function abrirPanel(){
+ armado=null;$('aviso').textContent='';
+ $('nomCena').value=S.nombre||('Cuenta '+(Object.keys(G).length+1));
+ lista();$('panel').classList.add('on');
+}
+const cerrar=()=>$('panel').classList.remove('on');
+$('abrirCenas').addEventListener('click',abrirPanel);
+$('cerrar').addEventListener('click',cerrar);
+$('panel').addEventListener('click',e=>{if(e.target.id==='panel')cerrar()});
+$('fGuardar').addEventListener('submit',e=>{
+ e.preventDefault();
+ const nombre=$('nomCena').value.trim()||('Cuenta '+(Object.keys(G).length+1));
+ if(!S.cid||!G[S.cid])S.cid=nid();
+ S.nombre=nombre;
+ G[S.cid]={cid:S.cid,nombre,p:S.p,fecha:Date.now()};guardarG();
+ tabla();lista();$('aviso').textContent='Guardada ✓';
+});
+$('lista').addEventListener('click',e=>{
+ const fila=e.target.closest('[data-c]');if(!fila)return;const id=fila.dataset.c;
+ if(e.target.closest('[data-borrar]')){
+  if(armado!==id){armado=id;lista();return}
+  delete G[id];guardarG();
+  if(S.cid===id){S.cid=null;S.nombre='';tabla()}
+  armado=null;lista();$('aviso').textContent='Borrada';return;
+ }
+ const c=G[id];if(!c)return;
+ S=limpia(JSON.parse(JSON.stringify(c)));tabla();cerrar();
+});
+$('nueva').addEventListener('click',()=>{S=vacia();tabla();cerrar()});
+// ---- Pegar resultado (carga los nombres y gastos del texto copiado) ----
+$('pegarBtn').addEventListener('click',async()=>{
+ $('avisoPegar').textContent='';$('txtDatos').value='';$('pegar').classList.add('on');
+ try{const t=await navigator.clipboard.readText();if(t)$('txtDatos').value=t}catch(_){}
+ $('txtDatos').focus();
+});
+const cerrarPegar=()=>$('pegar').classList.remove('on');
+$('cerrarPegar').addEventListener('click',cerrarPegar);
+$('pegar').addEventListener('click',e=>{if(e.target.id==='pegar')cerrarPegar()});
+function leerDatos(txt){
+ const out=[];let titulo='';
+ for(const l of String(txt).split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+  if(/^(total|quién le paga|quien le paga|están todos)/i.test(l))break;
+  if(/ le paga a |→/i.test(l))continue;
+  const m=l.match(/^(.+?)\s*:\s*([\d.,+\s$]*)$/)||l.match(/^(.*[^\d\s.,+$])\s+([$\s]*\d[\d.,+\s]*)$/);
+  if(m)out.push({id:nid(),n:m[1].trim(),g:conPuntos(m[2])});else if(!out.length&&!titulo)titulo=l;
+ }
+ return {titulo,p:out};
+}
+$('cargar').addEventListener('click',()=>{
+ const {titulo,p}=leerDatos($('txtDatos').value);
+ if(!p.length){$('avisoPegar').textContent='No encontré datos para cargar';return}
+ S={cid:null,nombre:titulo&&!['Cuentas de la cena','Garpá'].includes(titulo)?titulo:'',p};
+ $('txtDatos').value='';cerrarPegar();tabla();
+});
+tabla();
+}
+</script>
+</body>
+</html>
